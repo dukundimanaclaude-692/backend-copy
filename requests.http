@@ -1,0 +1,79 @@
+
+@baseUrl = http://localhost:4000
+@username = kalisa
+@password = kalisa12!
+### Register a user (run once; use a different username if it already exists)
+# creates the account, expect 201 (a second time gives 409)
+# @name register
+POST {{baseUrl}}/register
+Content-Type: application/json
+{
+}
+{
+}
+"username": "{{username}}",
+"password": "{{password}}"
+"username": "{{username}}",
+"password": "{{password}}"
+### Log in and receive a JWT
+# returns a token, expect 200. The name lets other requests reuse the token
+# @name login
+POST {{baseUrl}}/login
+Content-Type: application/json
+### Read profile (requires the token from the login request)
+# protected route, expect 200
+GET {{baseUrl}}/profile
+Page 9
+Backend Architecture: Request Flow & Code
+requests.http (continued)
+Authorization: Bearer {{login.response.body.$.token}}
+### List products (public)
+# no token needed, expect 200
+GET {{baseUrl}}/products
+### Create a product (requires login)
+# adds a product, expect 201. The name lets us reuse the new id below
+# @name createProduct
+POST {{baseUrl}}/products
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+{
+}
+"name": "RESTs Client test product",
+"price": 12.5
+### Get the product created above
+# reads one product by the new id, expect 200
+GET {{baseUrl}}/products/{{createProduct.response.body.$.id}}
+### Update the product created above
+# changes name and price, expect 200
+PUT {{baseUrl}}/products/{{createProduct.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+{
+}
+"name": "Updated REST Client test product",
+"price": 15
+### Delete the product created above
+# removes the product, expect 200
+DELETE {{baseUrl}}/products/{{createProduct.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+### Check required credentials validation (expected 400)
+# empty body, so validate.credentials rejects it
+POST {{baseUrl}}/login
+Content-Type: application/json
+{
+}
+### Check product validation (expected 400; requires login)
+# price is text, so validate.product rejects it
+POST {{baseUrl}}/products
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+{
+}
+"name": "Invalid product",
+"price": "not-a-number"
+### Check authorization (expected 401)
+# no token, so requireAuth blocks it
+GET {{baseUrl}}/profile
+### Check not-found handling (expected 404)
+# unknown URL, so notFound answers
+GET {{baseUrl}}/route-that-does-not-exis
